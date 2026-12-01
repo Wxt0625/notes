@@ -362,6 +362,9 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 #creditsDialog p + p{margin-top:10px}
 #updatesDialog.auto-announcement{font-size:16px}
 #updatesDialog.auto-announcement #updatesTitle{font-size:17px}
+#updatesDialog.auto-announcement .popHead .gbtn{min-height:44px;padding:0 20px;background:var(--gold);color:var(--bg);font-size:16px;font-weight:700;letter-spacing:1px}
+#updatesDialog.auto-announcement .popHead .gbtn:hover{background:#e2bd7a}
+#updatesDialog.auto-announcement .popHead .gbtn:focus-visible{outline-color:var(--bg)}
 .announcement + .announcement{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .announcement time{color:var(--muted)}
 .announcement h3{color:var(--gold);font-family:var(--serif);font-size:var(--f2);margin:2px 0 6px}
@@ -546,6 +549,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
     <li>@杀戮之花荣荣</li>
     <li>@埋不易</li>
     <li>@樱语无言</li>
+    <li>@柒里-S1牙医</li>
   </ul>
   <p>排名不分先后。</p>
   <p>本次数据收录逻辑是：先找熟悉的屠榜主播，再找奋斗的小猴的视频，最后再通过b站搜索。所以您的数据未被收录可能并不是您的水平不足，欢迎各大角色屠榜前列玩家自荐！</p>
@@ -593,26 +597,25 @@ function normFree(score){
 }
 function analyze(){
   const p = pool();
-  const exact = p.filter(r => keyOf(r.slice(2,6)) === keyOf(state.input));
+  const selected = keyOf(state.input);
+  const exact = p.filter(r => keyOf(r.slice(2,6)) === selected);
   const score = {};
   if (exact.length >= 3){
     exact.forEach(r => { score[r[6]]=(score[r[6]]||0)+1; });
-    const n = exact.length;
     normFree(score);
-    return {mode:'exact', exactN:n, score, list:exact, usedN:n};
+    return {mode:'exact', score, exact, usedN:exact.length};
   }
-  const mine = keyOf(state.input).split('-').map(Number);
-  const used = [];
+  let usedN = 0;
   p.forEach(r => {
     const s = r.slice(2,6);
-    const overlap = s.filter(v => mine.includes(v)).length;
+    const overlap = s.filter(v => state.input.includes(v)).length;
     if (!overlap) return;
     const w = overlap*overlap;
     score[r[6]] = (score[r[6]]||0) + w;
-    used.push(r);
+    usedN++;
   });
   normFree(score);
-  return {mode:'fuzzy', exactN:exact.length, score, list:used, usedN:used.length};
+  return {mode:'fuzzy', score, exact, usedN};
 }
 function topLayouts(){
   const p = pool(), groups = {};
@@ -816,12 +819,12 @@ function renderVerdict(res){
     vm.className = ''; void vm.offsetWidth; vm.className = 'go';
     $('vCell').textContent = fmt(top);
     $('vPct').textContent = pctOf(top)+'%';
-    $('vBasis').innerHTML = (res.mode==='exact' ? '同站位 '+res.exactN+' 局实测' : '相似局 '+res.usedN+' 局加权') + (res.usedN<=3 ? '<em>样本少</em>' : '');
+    $('vBasis').innerHTML = (res.mode==='exact' ? '同站位 '+res.exact.length+' 局实测' : '相似局 '+res.usedN+' 局加权') + (res.usedN<=3 ? '<em>样本少</em>' : '');
     const alts = ranked.slice(1,3);
     $('altRow').hidden = !alts.length;
     $('alts').innerHTML = alts.map(x => '<span class="alt2"><b>'+fmt(+x[0])+'</b><span>'+pctOf(+x[0])+'%</span></span>').join('');
-    $('appendix').hidden = false;
-    renderSources(res.list, res.score, top);
+    $('appendix').hidden = !res.exact.length;
+    renderSources(res.exact, res.score, top);
   }
   if (!state.myPick) $('myCmp').innerHTML = '<span style="color:var(--dim)">未标</span>';
   else if (!res) $('myCmp').innerHTML = '<b class="num">'+fmt(state.myPick)+'</b>';
